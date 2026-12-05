@@ -91,6 +91,11 @@ describe("al terminar una palabra con espacio", () => {
     expect(shown(type(create(""), "Ya está. Queiro ")).ghost).toBe("Quiero")
     expect(shown(type(create(""), "dijo Queiro ")).ghost).toBe("")
   })
+  test("en una lista, la primera detrás de la viñeta abre frase", () => {
+    expect(shown(type(create(""), "- Queiro ")).ghost).toBe("Quiero")
+    expect(shown(type(create(""), "  * Queiro ")).ghost).toBe("Quiero")
+    expect(shown(type(create(""), "1) Queiro ")).ghost).toBe("Quiero")
+  })
 })
 
 describe("Tab", () => {

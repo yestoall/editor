@@ -19,6 +19,11 @@ type Item = { indent: string; marker: string; space: string; length: number; emp
 // teclado se come el espacio del final y la línea se queda en «-»
 const BARE = /^(\s*)(?:[-*•]|\d+[.)])\s*$/
 
+// Cuánto ocupa la viñeta de la línea, con su sangría y su espacio (0 si no es
+// de una lista): la frase de un elemento empieza detrás, como la de una línea
+// empieza al principio (la mayúscula, el ¿ y el ¡, el corrector gris)
+export const listPrefixLength = (text: string) => ITEM.exec(text)?.[0].length ?? 0
+
 const itemOf = (text: string): Item | null => {
   const match = ITEM.exec(text)
   if (!match) {

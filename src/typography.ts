@@ -10,6 +10,8 @@ import { isolateHistory } from "@codemirror/commands"
 import type { Transaction } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
 
+import { listPrefixLength } from "./lists"
+
 const OPENING = { "?": "¿", "!": "¡" } as const
 
 // signos que cierran una frase, y los que pueden ir delante de su primera letra
@@ -23,15 +25,17 @@ const WORD_CHAR = /[\p{L}\p{N}]/u
 // Dónde va el ¿ o el ¡ al escribir `mark` en `offset` de la línea, o null si
 // no toca. La frase empieza tras el último signo que corta seguido de espacio
 // (un punto sin espacio detrás es una URL o un decimal) o al principio de la
-// línea. Una pregunta a mitad de frase («Si vienes, ¿me avisas?») hay que
+// línea (en una lista, detrás de la viñeta). Una pregunta a mitad de frase («Si vienes, ¿me avisas?») hay que
 // abrirla a mano: sin gramática no se sabe dónde empieza.
 export const openingMarkAt = (text: string, offset: number, mark: "?" | "!"): number | null => {
   const previous = text[offset - 1]
   if (!previous || /\s/.test(previous) || previous === "?" || previous === "!") return null
   // en mitad de una palabra no se está cerrando nada
   if (WORD_CHAR.test(text[offset] ?? "")) return null
-  let start = 0
-  for (let i = offset - 1; i > 0; i--) {
+  const item = listPrefixLength(text)
+  if (offset <= item) return null
+  let start = item
+  for (let i = offset - 1; i > item; i--) {
     if (CUTS_SENTENCE.test(text[i - 1]) && /\s/.test(text[i])) {
       start = i
       break
@@ -43,10 +47,12 @@ export const openingMarkAt = (text: string, offset: number, mark: "?" | "!"): nu
 }
 
 // Si la letra que se escribe en `offset` de la línea empieza una frase: al
-// principio de la línea, tras un punto (o ? ! …) y espacio, o tras el ¿ o el ¡
-// que abre una de esas, o los signos del formato de una nota que la abran
+// principio de la línea (en una lista, detrás de la viñeta), tras un punto (o
+// ? ! …) y espacio, o tras el ¿ o el ¡ que abre una de esas, o los signos del
+// formato de una nota que la abran
 export const startsSentence = (text: string, offset: number) => {
-  const before = text.slice(0, offset).replace(/[¿¡*_]+$/, "")
+  const item = listPrefixLength(text)
+  const before = text.slice(offset >= item ? item : 0, offset).replace(/[¿¡*_]+$/, "")
   return /^\s*$/.test(before) || ENDS_SENTENCE.test(before)
 }
 

@@ -24,6 +24,7 @@ import {
 import { Decoration, EditorView, keymap, WidgetType } from "@codemirror/view"
 
 import { correctionFor, type Lexicon, openingAccent } from "./gray-correction"
+import { listPrefixLength } from "./lists"
 
 type Pending = {
   from: number // la errata
@@ -84,7 +85,8 @@ const pendingAfter = (tr: Transaction): Pending | null => {
   const inCode = (before.slice(0, tokenStart).match(/`/g) ?? []).length % 2 === 1 || token.startsWith("`")
   const target = wordOf(token, inCode)
   if (!target) return null
-  const previous = before.slice(0, tokenStart).match(/(\S+)\s*$/)?.[1] ?? ""
+  // en una lista, la viñeta no es la palabra de antes: la frase empieza detrás
+  const previous = before.slice(Math.min(listPrefixLength(line.text), tokenStart), tokenStart).match(/(\S+)\s*$/)?.[1] ?? ""
   const correction = correctionFor(target.word, lexicon, config.known(), { prefix: target.prefix, previous })
   if (!correction) return null
   const from = line.from + tokenStart + target.prefix.length

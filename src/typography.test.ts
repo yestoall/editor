@@ -53,6 +53,14 @@ describe("¿ y ¡ de apertura", () => {
     expect(opening("¿de verdad?|", "?")).toBeNull()
   })
 
+  test("en una lista, el ¿ va detrás de la viñeta, no delante", () => {
+    expect(opening("- vienes mañana|", "?")).toBe("- ".length)
+    expect(opening("  * qué bien|", "!")).toBe("  * ".length)
+    expect(opening("1) vienes|", "?")).toBe("1) ".length)
+    expect(opening("- Hecho. y tú|", "?")).toBe("- Hecho. ".length)
+    expect(opening("- «vienes|", "?")).toBe("- «".length)
+  })
+
   test("al final de una palabra en mitad de la línea, sí; en mitad de la palabra, no", () => {
     expect(opening("vienes| mañana", "?")).toBe(0)
     expect(opening("vie|nes", "?")).toBeNull()
@@ -77,6 +85,15 @@ describe("mayúscula al empezar frase", () => {
     expect(starts("Bueno… |")).toBe(true)
   })
 
+  test("en una lista, detrás de la viñeta, como al principio de la línea", () => {
+    expect(starts("- |")).toBe(true)
+    expect(starts("  • |")).toBe(true)
+    expect(starts("1) |")).toBe(true)
+    expect(starts("- ¿|")).toBe(true)
+    expect(starts("- Hola, |")).toBe(false)
+    expect(starts("-|")).toBe(false)
+  })
+
   test("tras un ¿ o un ¡ que abre frase", () => {
     expect(starts("¿|")).toBe(true)
     expect(starts("Hecho. ¡|")).toBe(true)
@@ -95,7 +112,7 @@ describe("mayúscula al empezar frase", () => {
     expect(starts("Si vienes, ¿|")).toBe(false)
     expect(starts("Una duda: |")).toBe(false)
     expect(starts("ideas.|")).toBe(false)
-    expect(starts("- |")).toBe(false)
+    expect(starts("Hola - |")).toBe(false)
   })
 
   test("en mitad de palabra, no", () => {
