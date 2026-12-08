@@ -24,6 +24,7 @@ import {
   urlLinks,
 } from "./extensions"
 import { formatHighlight, formatKeys } from "./format-extension"
+import { type EditorImages, ideaImages } from "./image-extension"
 import {
   clampFontSize,
   FONT_SIZE,
@@ -130,6 +131,16 @@ type Props = {
   // diccionarios (la URL acaba en «/») y, si no hay sugerencias (completions),
   // el vocabulario que no toca. Sin ella, el subrayado del sistema
   grayCorrection?: { dictionaries: string; vocabulary?: string[] }
+  // las imágenes de una idea (image-extension): con images, su signo, en su
+  // línea, se pinta como imagen si hay loadImage, o como un hueco que lo dice;
+  // con saveImage, pegar o soltar una imagen la guarda y mete su signo. Sin
+  // images (una nota, una cita), el signo es texto. Van sueltas y no en un
+  // objeto: el puente del webview solo pasa las funciones de primer nivel. Se
+  // leen al montar
+  images?: boolean
+  loadImage?: EditorImages["load"]
+  saveImage?: EditorImages["save"]
+  onImageFailed?: EditorImages["failed"]
   dom?: import("expo/dom").DOMProps
 }
 
@@ -193,6 +204,10 @@ export default function DomEditor({
   scrollBottom = 0,
   typewriter = false,
   grayCorrection,
+  images = false,
+  loadImage,
+  saveImage,
+  onImageFailed,
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -210,6 +225,9 @@ export default function DomEditor({
     onSelectedTermChange,
     scrollBottom,
     grayCorrection,
+    loadImage,
+    saveImage,
+    onImageFailed,
   })
   latestProps.current = {
     onChangeText,
@@ -224,6 +242,9 @@ export default function DomEditor({
     onSelectedTermChange,
     scrollBottom,
     grayCorrection,
+    loadImage,
+    saveImage,
+    onImageFailed,
   }
   //- el ✦ encendido -
   // El vigilante (fix-ready) pregunta al modelo en las pausas y contesta
@@ -396,6 +417,15 @@ export default function DomEditor({
           highlightSkills ? skillHighlight : [],
           highlightTags ? tagHighlight : [],
           highlightFormat ? [formatHighlight, formatKeys] : [], // y ⌘B, ⌘I, ⌘K y pegar una URL
+          // al montar, como las URLs: lo que sepa hacer el anfitrión, leyendo
+          // siempre sus últimas funciones
+          images
+            ? ideaImages({
+                load: loadImage && ((name) => latestProps.current.loadImage?.(name) ?? Promise.resolve(null)),
+                save: saveImage && ((data, type) => latestProps.current.saveImage?.(data, type) ?? Promise.resolve(null)),
+                failed: () => latestProps.current.onImageFailed?.() ?? Promise.resolve(),
+              })
+            : [],
           // al montar, como las sugerencias: un enlace las tiene desde el principio
           latestProps.current.openUrl
             ? urlLinks({ open: (url) => void latestProps.current.openUrl?.(url), onTap: openUrlOnTap })

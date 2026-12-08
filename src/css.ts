@@ -123,6 +123,12 @@ export const EDITOR_CSS = [
   `@media (prefers-reduced-motion:reduce){.cm-blockCursorLayer{animation:none !important}}`,
   `.cm-blockCursor{position:absolute;min-width:1ch;background:var(--accent);color:var(--bg);border-radius:2px;white-space:pre;transition:left 90ms cubic-bezier(.2,.8,.3,1),top 90ms cubic-bezier(.2,.8,.3,1),width 90ms cubic-bezier(.2,.8,.3,1),height 90ms}`,
   `.idea-editor.is-typing .cm-blockCursor{transition:left 40ms linear,top 40ms linear,width 40ms linear}`,
+  // las imágenes de una idea (image-extension): a su ancho, con un tope de
+  // alto para que una captura larga no se coma la idea; mientras llega, o si
+  // no está, una nota apagada en su sitio
+  `.cm-image{padding:6px 0}`,
+  `.cm-image img{display:block;max-width:100%;max-height:70vh;border-radius:8px}`,
+  `.cm-image-note{padding:14px 16px;border:1px dashed var(--line);border-radius:8px;color:var(--dim);font-size:calc(var(--fs) * 0.8);line-height:1.4}`,
   // barra sobre el teclado del iPhone
   `.keyboard-bar{display:flex;align-items:center;gap:2px;height:46px;padding:0 8px;background:var(--surface);border-top:1px solid var(--line);border-radius:var(--bar-radius,0) var(--bar-radius,0) 0 0;color:var(--fg);user-select:none;-webkit-user-select:none}`,
   `.keyboard-pad{flex:1;height:32px;border-radius:9px;background:var(--line);touch-action:none;transition:background 120ms}`,
