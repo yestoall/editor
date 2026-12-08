@@ -24,7 +24,7 @@ import {
   urlLinks,
 } from "./extensions"
 import { formatHighlight, formatKeys } from "./format-extension"
-import { type EditorImages, ideaImages } from "./image-extension"
+import { type EditorImages, ideaImages, insertImage } from "./image-extension"
 import {
   clampFontSize,
   FONT_SIZE,
@@ -141,6 +141,9 @@ type Props = {
   loadImage?: EditorImages["load"]
   saveImage?: EditorImages["save"]
   onImageFailed?: EditorImages["failed"]
+  // la galería del iPhone, desde la barra del teclado: da el nombre de la
+  // foto ya guardada, que entra en el cursor. Sin ella, no hay botón
+  pickImage?: EditorImages["pick"]
   dom?: import("expo/dom").DOMProps
 }
 
@@ -208,6 +211,7 @@ export default function DomEditor({
   loadImage,
   saveImage,
   onImageFailed,
+  pickImage,
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -228,6 +232,7 @@ export default function DomEditor({
     loadImage,
     saveImage,
     onImageFailed,
+    pickImage,
   })
   latestProps.current = {
     onChangeText,
@@ -245,6 +250,7 @@ export default function DomEditor({
     loadImage,
     saveImage,
     onImageFailed,
+    pickImage,
   }
   //- el ✦ encendido -
   // El vigilante (fix-ready) pregunta al modelo en las pausas y contesta
@@ -694,6 +700,16 @@ export default function DomEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // La foto de la galería entra donde esté el cursor al volver de elegirla
+  const pickAndInsert = async () => {
+    const name = await latestProps.current.pickImage?.().catch(() => null)
+    const editor = view.current
+    if (!name || !editor || !editor.dom.isConnected) return
+    const { from, to } = editor.state.selection.main
+    editor.dispatch(insertImage(editor.state, from, name, to))
+    editor.focus()
+  }
+
   // Al aparecer la barra, el editor encoge: que el cursor no quede debajo
   useEffect(() => {
     const editor = view.current
@@ -713,6 +729,7 @@ export default function DomEditor({
           ai={rewrite ? aiAvailability : "unavailable"}
           rewrite={fixWatcher.rewrite}
           fixWords={fixWords}
+          pickImage={images && pickImage ? () => void pickAndInsert() : undefined}
         />
       )}
     </div>

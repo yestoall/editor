@@ -5,9 +5,11 @@
 // Con «/», encima de la barra sale una fila con las skills más usadas (en el
 // sitio del trackpad no cabían): tocar una la escribe en el cursor y la fila se
 // cierra. Al escribir un #tag en una cita, en ese sitio salen los tags
-// conocidos que casan (tag-suggestions): tocar uno lo completa. Con ✦, en ese mismo sitio, la fila de Corregir y Aclarar: el modelo
-// del iPhone reescribe la selección o el texto entero (rewrite). Ningún
-// botón le roba el foco al editor: el teclado no se cierra.
+// conocidos que casan (tag-suggestions): tocar uno lo completa. Con ✦, en ese
+// mismo sitio, la fila de Corregir y Aclarar: el modelo del iPhone reescribe
+// la selección o el texto entero (rewrite). Con la galería (pickImage), la
+// foto elegida entra en el cursor. Ningún botón le roba el foco al editor: el
+// teclado no se cierra.
 
 import { cursorCharLeft, cursorCharRight, cursorLineDown, cursorLineUp, redo, undo } from "@codemirror/commands"
 import type { EditorView } from "@codemirror/view"
@@ -20,7 +22,7 @@ import { insertSkill, PARAGRAPH_COMMANDS } from "./commands"
 import { completeTag, type TagInProgress, tagAt } from "./tag-suggestions"
 import { type Availability, MODES, type Rewrite, type RewriteMode, runRewrite } from "./rewrite"
 
-// Los trazos de seis iconos de Lucide (ISC), en línea: importar lucide-react
+// Los trazos de siete iconos de Lucide (ISC), en línea: importar lucide-react
 // en el webview metía la librería entera en su bundle (de 1,9 a 4 MB)
 const ICONS = {
   pilcrow: ["M13 4v16", "M17 4v16", "M19 4H9.5a4.5 4.5 0 0 0 0 9H13"],
@@ -28,6 +30,14 @@ const ICONS = {
   arrowDown: ["M12 5v14", "m19 12-7 7-7-7"],
   undo: ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"],
   redo: ["m15 14 5-5-5-5", "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"],
+  // el círculo, como trazo: Icon solo pinta paths
+  imagePlus: [
+    "M16 5h6",
+    "M19 2v6",
+    "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",
+    "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+    "M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+  ],
   pencilSparkles: [
     "M10 3H8",
     "m15.007 5.008 3.987 3.986",
@@ -73,6 +83,8 @@ type Props = {
   ai: Availability // sin modelo («unavailable»), no hay ✦
   rewrite: Rewrite
   fixWords: number // el ✦ encendido (fix-ready): cuántas palabras cambiarían; 0, apagado
+  // abrir la galería y meter la foto elegida en el cursor; sin ella, no hay botón
+  pickImage?: () => void
 }
 
 const TAP_SLOP = 8 // px que puede moverse el dedo y seguir siendo un toque
@@ -94,7 +106,7 @@ const BUTTONS = [
   { label: "Rehacer", icon: "redo", run: redo },
 ] as const
 
-export default function KeyboardBar({ getView, haptic, skills, tags, ai, rewrite, fixWords }: Props) {
+export default function KeyboardBar({ getView, haptic, skills, tags, ai, rewrite, fixWords, pickImage }: Props) {
   const drag = useRef({ x: 0, y: 0, dx: 0, dy: 0 })
   const [dragging, setDragging] = useState(false)
   // encima de la barra, una fila: las skills o la del ✦ (nunca las dos). La
@@ -212,6 +224,12 @@ export default function KeyboardBar({ getView, haptic, skills, tags, ai, rewrite
       userEvent: "input.complete",
     })
     haptic()
+  }
+
+  const openGallery = (event: PointerEvent) => {
+    event.preventDefault()
+    haptic()
+    pickImage?.()
   }
 
   const toggleAi = (event: PointerEvent) => {
@@ -332,7 +350,20 @@ export default function KeyboardBar({ getView, haptic, skills, tags, ai, rewrite
             /
           </div>
         )}
-        {/* el trackpad, en medio: a la izquierda lo que abre filas, a la derecha lo que edita */}
+        {pickImage && (
+          <div
+            role="button"
+            tabIndex={-1}
+            className="keyboard-button"
+            aria-label="Meter una foto"
+            onPointerDown={openGallery}
+            onMouseDown={keepFocus}
+            onTouchEnd={keepFocus}
+          >
+            <Icon name="imagePlus" />
+          </div>
+        )}
+        {/* el trackpad, en medio: a la izquierda lo que abre filas o la galería, a la derecha lo que edita */}
         <div
           className={`keyboard-pad${dragging ? " is-dragging" : ""}`}
           onPointerDown={onPadDown}

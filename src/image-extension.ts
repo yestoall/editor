@@ -23,6 +23,9 @@ export type EditorImages = {
   // la imagen no se ha podido leer ni reducir (un formato que el navegador no
   // sabe pintar): save no llega a saberlo, y alguien tiene que decirlo
   failed?: () => Promise<void>
+  // elegir una foto fuera del editor (la galería del iPhone, desde la barra
+  // del teclado): el anfitrión la reduce y la guarda, y da su nombre o null
+  pick?: () => Promise<string | null>
 }
 
 const TEXTS = {
