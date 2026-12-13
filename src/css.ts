@@ -156,7 +156,9 @@ export const EDITOR_CSS = [
   `.keyboard-beat{width:6px;height:6px;border-radius:3px;background:var(--accent);animation:idea-breathe 1.8s ease-in-out infinite}`,
   `.keyboard-ai-message{flex:1;min-width:0;color:var(--dim);font-size:13px;line-height:1.25;white-space:normal}`,
   // las sugerencias (completions), en la web: la letra de las ideas, la
-  // superficie de la barra y la elegida en el acento
+  // superficie de la barra y la elegida en el acento, como una cápsula, en
+  // una caja de esquinas de 17 (2026-12-13, lo diseñó Nacho en Cape para el
+  // «@» del prompt de ideas; antes, 6 y 10)
   // el panel de buscar y reemplazar (search), arriba: sobre la
   // superficie de la barra, con la letra de las ideas y los colores de la app
   `.cm-editor .cm-panels{background:var(--surface);color:var(--fg);border-color:var(--line)}`,
@@ -171,9 +173,9 @@ export const EDITOR_CSS = [
   // lo que casa, en el acento: suave, y la elegida, llena
   `.cm-editor .cm-searchMatch{background:color-mix(in srgb,var(--accent) 30%,transparent)}`,
   `.cm-editor .cm-searchMatch-selected{background:var(--accent);color:var(--onAccent)}`,
-  `.cm-tooltip.cm-tooltip-autocomplete{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;overflow:hidden}`,
+  `.cm-tooltip.cm-tooltip-autocomplete{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:6px;overflow:hidden}`,
   `.cm-tooltip-autocomplete>ul{font-family:var(--font),serif !important;font-size:calc(var(--fs) * 0.9);max-height:14em}`,
-  `.cm-tooltip-autocomplete>ul>li{padding:6px 12px !important;border-radius:6px;color:var(--fg)}`,
+  `.cm-tooltip-autocomplete>ul>li{padding:6px 12px !important;border-radius:999px;color:var(--fg)}`,
   `.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--accent) !important;color:var(--onAccent) !important}`,
   `.cm-tooltip-autocomplete .cm-completionLabel{white-space:nowrap}`,
   `.cm-completionMatchedText{text-decoration:none;font-weight:700}`,
