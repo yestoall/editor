@@ -4,9 +4,11 @@
 // Aquí, los módulos puros y los tipos que la app necesita para montarlo
 // (letras, colores, reescritura, vocabulario, el modelo de cita y sus tags, y
 // los diccionarios y las palabras dejadas de la corrección en gris, y el
-// signo de una imagen y cómo se reduce).
+// signo de una imagen y cómo se reduce, y lo que se nombra con un signo en
+// las sugerencias).
 
 export * from "./ai-row"
+export type { MentionList, MentionOption } from "./completions"
 export * from "./cita"
 export * from "./css"
 export * from "./fonts"

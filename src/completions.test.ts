@@ -6,7 +6,7 @@ import { CompletionContext, type CompletionResult } from "@codemirror/autocomple
 import { EditorSelection, EditorState } from "@codemirror/state"
 import { describe, expect, test } from "bun:test"
 
-import { skillCompletions, tagCompletions } from "./completions"
+import { type MentionList, mentionCompletions, skillCompletions, tagCompletions } from "./completions"
 
 // el texto con el cursor en «|»
 const contextAt = (marked: string, explicit = false) => {
@@ -62,5 +62,46 @@ describe("los tags de Citas, al escribir «#»", () => {
 
   test("no pegada a una palabra", () => {
     expect(source(contextAt("en C#|"))).toBeNull()
+  })
+})
+
+describe("lo que se nombra con un signo", () => {
+  const files: MentionList = {
+    sign: "@",
+    match: "fuzzy",
+    options: ["src/app/capture.tsx", "README.md"].map((path) => ({ label: `@${path}`, insert: `@${path}` })),
+  }
+  const ideas: MentionList = {
+    sign: "#",
+    match: "words",
+    options: [
+      { label: "La ventana de captura crece", insert: "La ventana de captura crece\ndesde la mitad" },
+      { label: "Pegar imágenes", insert: "Pegar imágenes" },
+    ],
+  }
+  const source = mentionCompletions(() => [files, ideas])
+  const applied = (result: CompletionResult | null) => result?.options.map((option) => option.apply)
+
+  test("con «@», los ficheros, para el filtro de CodeMirror", () => {
+    const result = source(contextAt("mira @src|"))
+    expect(result?.from).toBe(5)
+    expect(labels(result)).toEqual(["@src/app/capture.tsx", "@README.md"])
+    expect(result?.filter).toBeUndefined()
+  })
+
+  test("con «#», lo escrito dentro, sin tildes ni mayúsculas, e inserta el texto entero", () => {
+    const result = source(contextAt("#IMAGENES|"))
+    expect(result?.from).toBe(0)
+    expect(applied(result)).toEqual(["Pegar imágenes"])
+    expect(applied(source(contextAt("haz esto: #|")))).toEqual([
+      "La ventana de captura crece\ndesde la mitad",
+      "Pegar imágenes",
+    ])
+  })
+
+  test("no pegado a una palabra (un correo, C#) ni sin listas", () => {
+    expect(source(contextAt("nacho@yes|"))).toBeNull()
+    expect(source(contextAt("C#|"))).toBeNull()
+    expect(mentionCompletions(() => [])(contextAt("#|"))).toBeNull()
   })
 })
