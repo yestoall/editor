@@ -173,7 +173,7 @@ export const EDITOR_CSS = [
   // lo que casa, en el acento: suave, y la elegida, llena
   `.cm-editor .cm-searchMatch{background:color-mix(in srgb,var(--accent) 30%,transparent)}`,
   `.cm-editor .cm-searchMatch-selected{background:var(--accent);color:var(--onAccent)}`,
-  `.cm-tooltip.cm-tooltip-autocomplete{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:6px;overflow:hidden}`,
+  `.cm-tooltip.cm-tooltip-autocomplete{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:6px;overflow:hidden}`,
   `.cm-tooltip-autocomplete>ul{font-family:var(--font),serif !important;font-size:calc(var(--fs) * 0.9);max-height:14em}`,
   `.cm-tooltip-autocomplete>ul>li{padding:6px 12px !important;border-radius:999px;color:var(--fg)}`,
   `.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--accent) !important;color:var(--onAccent) !important}`,
