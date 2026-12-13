@@ -33,6 +33,13 @@ describe("el texto que se reescribe", () => {
 })
 
 describe("runRewrite", () => {
+  test("con un tramo, reescribe solo ese", async () => {
+    const editor = editorWith("tecleado. dictado mal", EditorSelection.cursor(0))
+    const result = await runRewrite(editor, "fix", answer("Dictado bien."), { from: 10, to: 21 })
+    expect(result).toEqual({ ok: true, text: "Dictado bien." })
+    expect(editor.state.doc.toString()).toBe("tecleado. Dictado bien.")
+  })
+
   test("cambia el texto y deja el cursor al final del nuevo", async () => {
     const editor = editorWith("uno dos tres", EditorSelection.range(4, 7))
     const result = await runRewrite(editor, "fix", answer("DOS!"))

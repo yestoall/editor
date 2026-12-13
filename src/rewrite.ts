@@ -52,15 +52,18 @@ export const rewriteTarget = (state: EditorState) => {
   return from === to ? { from: 0, to: state.doc.length } : { from, to }
 }
 
+// target: un tramo concreto (lo dictado, al parar); sin él, lo seleccionado
+// o todo
 export async function runRewrite(
   editor: RewriteEditor,
   mode: RewriteMode,
   rewrite: Rewrite,
+  target?: { from: number; to: number },
 ): Promise<RewriteResult | null> {
   // sin red el editor se lee pero no se edita, y el modelo, que es local,
   // contestaría igual: el texto no se toca
   if (editor.state.readOnly) return { ok: false, reason: "readOnly" }
-  const { from, to } = rewriteTarget(editor.state)
+  const { from, to } = target ?? rewriteTarget(editor.state)
   const text = editor.state.sliceDoc(from, to)
   if (!text.trim()) return null
   const doc = editor.state.doc

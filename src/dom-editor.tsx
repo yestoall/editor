@@ -23,7 +23,7 @@ import {
   tagHighlight,
   urlLinks,
 } from "./extensions"
-import { dictate, dictation as dictationExtension, endDictation } from "./dictation"
+import { dictate, dictatedRanges, dictation as dictationExtension, endDictation } from "./dictation"
 import { formatHighlight, formatKeys } from "./format-extension"
 import { type EditorImages, ideaImages, insertImage } from "./image-extension"
 import {
@@ -130,6 +130,16 @@ type Props = {
   // la voz. El volumen no pasa por aquí (llega unas 25 veces por segundo): es
   // la variable de CSS --dictation-level, de 0 a 1, que pone quien dicta
   listening?: boolean
+  // al parar el dictado, Corregir (con rewrite) repasa solo lo dictado; con
+  // onDictationCorrecting, cuándo empieza y acaba, para decirlo
+  correctDictation?: boolean
+  onDictationCorrecting?: (busy: boolean) => Promise<void>
+  // una instrucción dicha (editar con la voz): cada id nuevo, el modelo la
+  // aplica a lo seleccionado o, sin selección, a todo, en un paso que ⌘Z
+  // deshace; el resultado vuelve por onInstructionResult con su id
+  instructionRequest?: { id: number; payload: string }
+  editWithInstruction?: (text: string, instruction: string) => Promise<RewriteResult>
+  onInstructionResult?: (id: number, result: RewriteResult | null) => Promise<void>
   // lo seleccionado, si puede ser un término del vocabulario (vocabulary);
   // si no, "". Solo cuando cambia: la barra de abajo saca su botón (web y Mac)
   onSelectedTermChange?: (term: string) => Promise<void>
@@ -218,6 +228,11 @@ export default function DomEditor({
   insertRequest,
   dictation,
   listening = false,
+  correctDictation = false,
+  onDictationCorrecting,
+  instructionRequest,
+  editWithInstruction,
+  onInstructionResult,
   onSelectedTermChange,
   onReady,
   searchable = false,
@@ -240,6 +255,10 @@ export default function DomEditor({
     haptic,
     rewrite,
     onRewriteResult,
+    correctDictation,
+    onDictationCorrecting,
+    editWithInstruction,
+    onInstructionResult,
     onFixReadyChange,
     completions,
     keyboardTags,
@@ -258,6 +277,10 @@ export default function DomEditor({
     haptic,
     rewrite,
     onRewriteResult,
+    correctDictation,
+    onDictationCorrecting,
+    editWithInstruction,
+    onInstructionResult,
     onFixReadyChange,
     completions,
     keyboardTags,
@@ -609,8 +632,14 @@ export default function DomEditor({
     for (const result of dictation) {
       if (result.id <= dictationHandled.current) continue
       dictationHandled.current = result.id
-      const spec = result.end ? endDictation(editor.state) : dictate(editor.state, result.text, result.final)
+      if (!result.end) {
+        editor.dispatch(dictate(editor.state, result.text, result.final))
+        continue
+      }
+      const dictated = dictatedRanges(editor.state)
+      const spec = endDictation(editor.state)
       if (spec) editor.dispatch(spec)
+      void correctDictated(editor, dictated)
     }
     // solo cuando llega un resultado nuevo
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -619,6 +648,41 @@ export default function DomEditor({
   useEffect(() => {
     host.current?.classList.toggle("is-listening", listening)
   }, [listening])
+
+  // Corregir lo dictado, tramo a tramo y del último al primero: así los de
+  // arriba no se mueven. Un fallo (sin modelo, o el texto cambiado entre
+  // medias) lo deja como estaba, sin aviso: es un repaso, no una orden
+  const correctDictated = async (editor: EditorView, ranges: { from: number; to: number }[]) => {
+    const { correctDictation, rewrite, onDictationCorrecting } = latestProps.current
+    if (!correctDictation || !rewrite || !ranges.length) return
+    void onDictationCorrecting?.(true)
+    try {
+      for (const range of [...ranges].reverse()) {
+        const result = await runRewrite(editor, "fix", rewrite, range)
+        if (result && !result.ok) break
+      }
+    } finally {
+      void onDictationCorrecting?.(false)
+    }
+  }
+
+  //- una instrucción dicha (editar con la voz) -
+  useEffect(() => {
+    if (!instructionRequest) return
+    const { id, payload } = instructionRequest
+    const editor = view.current
+    const edit = latestProps.current.editWithInstruction
+    if (!editor || !edit) {
+      void latestProps.current.onInstructionResult?.(id, { ok: false, reason: "unavailable" })
+      return
+    }
+    // el modo no cuenta: quien responde es la instrucción
+    void runRewrite(editor, "clarify", (text) => edit(text, payload)).then((result) =>
+      latestProps.current.onInstructionResult?.(id, result),
+    )
+    // solo cuando llega una petición nueva
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instructionRequest?.id])
 
   //- la escritura centrada, que se enciende y apaga desde la cabecera -
   // al encenderla, el cursor va ya al centro

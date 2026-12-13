@@ -5,7 +5,7 @@
 import { EditorSelection, EditorState } from "@codemirror/state"
 import { describe, expect, test } from "bun:test"
 
-import { dictate, dictation, endDictation } from "./dictation"
+import { dictate, dictatedRanges, dictation, endDictation } from "./dictation"
 
 // el texto con el cursor en «|»
 const start = (marked: string) =>
@@ -84,5 +84,37 @@ describe("dictar", () => {
     let state = say(start("hola |"), "algo")
     state = say(state, "")
     expect(show(state)).toBe("hola |")
+  })
+})
+
+describe("lo dictado, para corregirlo al parar", () => {
+  const dictated = (state: EditorState) => dictatedRanges(state).map((r) => state.doc.sliceString(r.from, r.to))
+
+  test("los volátiles sustituidos no dejan tramos sueltos", () => {
+    let state = say(start("hola |"), "fíjate")
+    state = say(state, "fíjate que")
+    state = say(state, "fíjate que ahora", true)
+    expect(dictated(state)).toEqual(["fíjate que ahora"])
+  })
+
+  test("dos frases dictadas seguidas son un tramo, sin lo tecleado de antes", () => {
+    let state = say(start("Lo escrito. |"), "Una frase.", true)
+    state = say(state, "Otra frase.", true)
+    expect(dictated(state)).toEqual(["Una frase. Otra frase."])
+  })
+
+  test("lo tecleado en medio separa los tramos", () => {
+    let state = say(start("|"), "primero", true)
+    state = state.update({ changes: { from: state.doc.length, insert: " tecleado" }, selection: { anchor: state.doc.length + 9 } }).state
+    state = say(state, "segundo", true)
+    expect(dictated(state)).toEqual(["primero", "segundo"])
+  })
+
+  test("al parar, la tanda se cierra", () => {
+    let state = say(start("|"), "algo", true)
+    const end = endDictation(state)
+    expect(end).not.toBeNull()
+    if (end) state = state.update(end).state
+    expect(dictatedRanges(state)).toEqual([])
   })
 })
