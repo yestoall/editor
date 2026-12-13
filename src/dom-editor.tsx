@@ -138,6 +138,9 @@ type Props = {
   // objeto: el puente del webview solo pasa las funciones de primer nivel. Se
   // leen al montar
   images?: boolean
+  // en miniatura, y al pulsarla se abre entera encima (el prompt de ideas,
+  // donde la ventana es pequeña). Se lee al montar
+  imageThumbnails?: boolean
   loadImage?: EditorImages["load"]
   saveImage?: EditorImages["save"]
   onImageFailed?: EditorImages["failed"]
@@ -208,6 +211,7 @@ export default function DomEditor({
   typewriter = false,
   grayCorrection,
   images = false,
+  imageThumbnails = false,
   loadImage,
   saveImage,
   onImageFailed,
@@ -430,7 +434,7 @@ export default function DomEditor({
                 load: loadImage && ((name) => latestProps.current.loadImage?.(name) ?? Promise.resolve(null)),
                 save: saveImage && ((data, type) => latestProps.current.saveImage?.(data, type) ?? Promise.resolve(null)),
                 failed: () => latestProps.current.onImageFailed?.() ?? Promise.resolve(),
-              })
+              }, { thumbnails: imageThumbnails })
             : [],
           // al montar, como las sugerencias: un enlace las tiene desde el principio
           latestProps.current.openUrl

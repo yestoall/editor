@@ -128,6 +128,15 @@ export const EDITOR_CSS = [
   // no está, una nota apagada en su sitio
   `.cm-image{padding:6px 0}`,
   `.cm-image img{display:block;max-width:100%;max-height:70vh;border-radius:8px}`,
+  // en miniatura (el prompt de ideas): a un alto fijo, y al pasar el ratón
+  // se marca, porque se pulsa
+  `.cm-image.is-thumb img{height:96px;width:auto;max-width:100%;object-fit:cover;cursor:zoom-in;transition:box-shadow 150ms}`,
+  `@media (hover:hover){.cm-image.is-thumb img:hover{box-shadow:0 0 0 2px var(--fg)}}`,
+  // la miniatura abierta: entera, sobre un velo, con la tecla que la cierra
+  `.cm-image-viewer{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,0.7);cursor:zoom-out}`,
+  `.cm-image-viewer img{display:block;max-width:100%;max-height:100%;border-radius:12px}`,
+  `.cm-image-viewer-hint{position:absolute;top:12px;right:12px;display:flex;align-items:center;height:44px;padding:8px;border-radius:999px;background:#000}`,
+  `.cm-image-viewer-key{display:flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:var(--accent);color:var(--onAccent);font:500 18px -apple-system,system-ui,sans-serif;white-space:nowrap}`,
   `.cm-image-note{padding:14px 16px;border:1px dashed var(--line);border-radius:8px;color:var(--dim);font-size:calc(var(--fs) * 0.8);line-height:1.4}`,
   // barra sobre el teclado del iPhone
   `.keyboard-bar{display:flex;align-items:center;gap:2px;height:46px;padding:0 8px;background:var(--surface);border-top:1px solid var(--line);border-radius:var(--bar-radius,0) var(--bar-radius,0) 0 0;color:var(--fg);user-select:none;-webkit-user-select:none}`,

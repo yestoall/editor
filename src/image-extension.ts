@@ -5,6 +5,9 @@
 // Pegar o soltar una imagen la reduce aquí (image-fit), se la da al anfitrión
 // para que la guarde y mete su signo donde estaba el cursor. La imagen la
 // sirve el anfitrión: sin él (el navegador), el bloque dice que ahí hay una.
+// En miniatura (el prompt de ideas, donde la ventana es pequeña), la imagen
+// baja a un alto fijo y al pulsarla se abre entera encima; Esc o un clic la
+// cierran.
 
 import { type EditorState, type Extension, RangeSetBuilder, StateField, type TransactionSpec } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view"
@@ -60,17 +63,18 @@ class ImageWidget extends WidgetType {
     readonly name: string,
     readonly url: (name: string) => Promise<string | null>,
     readonly available: boolean,
+    readonly thumbnail: boolean,
   ) {
     super()
   }
 
   eq(other: ImageWidget) {
-    return other.name === this.name && other.available === this.available
+    return other.name === this.name && other.available === this.available && other.thumbnail === this.thumbnail
   }
 
   toDOM(view: EditorView) {
     const block = document.createElement("div")
-    block.className = "cm-image"
+    block.className = this.thumbnail ? "cm-image is-thumb" : "cm-image"
     const note = document.createElement("div")
     note.className = "cm-image-note"
     block.append(note)
@@ -92,6 +96,13 @@ class ImageWidget extends WidgetType {
         block.append(img)
         view.requestMeasure()
       }
+      // en miniatura, pulsarla la abre: antes que CodeMirror, que pondría ahí el cursor
+      if (this.thumbnail)
+        img.addEventListener("mousedown", (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          openViewer(url)
+        })
       img.onerror = () => {
         note.textContent = TEXTS.missing
       }
@@ -101,12 +112,48 @@ class ImageWidget extends WidgetType {
   }
 
   get estimatedHeight() {
-    return 160
+    return this.thumbnail ? 108 : 160
   }
 
   ignoreEvent() {
     return false
   }
+}
+
+// La imagen entera, encima de todo, con un velo sobre el editor. Se cierra con
+// Esc, que no llega a nadie más (el anfitrión deja pasar su Esc si ve
+// .cm-image-viewer), o con un clic en cualquier sitio
+const openViewer = (url: string) => {
+  document.querySelector(".cm-image-viewer")?.remove()
+  const viewer = document.createElement("div")
+  viewer.className = "cm-image-viewer"
+  const img = document.createElement("img")
+  img.alt = ""
+  img.draggable = false
+  img.src = url
+  const hint = document.createElement("div")
+  hint.className = "cm-image-viewer-hint"
+  const key = document.createElement("div")
+  key.className = "cm-image-viewer-key"
+  key.textContent = "Esc"
+  hint.append(key)
+  viewer.append(img, hint)
+  const close = () => {
+    viewer.remove()
+    window.removeEventListener("keydown", onKey, true)
+  }
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return
+    event.preventDefault()
+    event.stopPropagation()
+    close()
+  }
+  viewer.addEventListener("mousedown", (event) => {
+    event.preventDefault()
+    close()
+  })
+  window.addEventListener("keydown", onKey, true)
+  document.body.append(viewer)
 }
 
 const imageBlocks = (state: EditorState, widget: (name: string) => ImageWidget): DecorationSet => {
@@ -180,8 +227,8 @@ const saveAndInsert = async (view: EditorView, files: File[], from: number, to: 
 }
 
 // Las imágenes de una idea: el bloque siempre (sin load, el que lo dice) y
-// pegar y soltar si el anfitrión sabe guardarlas
-export const ideaImages = (images: EditorImages): Extension => {
+// pegar y soltar si el anfitrión sabe guardarlas. Con thumbnails, en miniatura
+export const ideaImages = (images: EditorImages, { thumbnails = false } = {}): Extension => {
   const cache = new Map<string, Promise<string | null>>()
   const url = (name: string) => {
     let pending = cache.get(name)
@@ -193,7 +240,7 @@ export const ideaImages = (images: EditorImages): Extension => {
     }
     return pending
   }
-  const widget = (name: string) => new ImageWidget(name, url, !!images.load)
+  const widget = (name: string) => new ImageWidget(name, url, !!images.load, thumbnails)
   const field = StateField.define<DecorationSet>({
     create: (state) => imageBlocks(state, widget),
     update: (blocks, tr) => (tr.docChanged ? imageBlocks(tr.state, widget) : blocks),
