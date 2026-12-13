@@ -177,6 +177,8 @@ export const EDITOR_CSS = [
   `.cm-tooltip-autocomplete>ul{font-family:var(--font),serif !important;font-size:calc(var(--fs) * 0.9);max-height:14em}`,
   `.cm-tooltip-autocomplete>ul>li{padding:6px 12px !important;border-radius:999px;color:var(--fg)}`,
   `.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--accent) !important;color:var(--onAccent) !important}`,
+  // con el ratón encima, la que no es la elegida, en un blanco suave
+  `@media (hover:hover){.cm-tooltip-autocomplete>ul>li:not([aria-selected]):hover{background:rgba(255,255,255,0.1);cursor:pointer}}`,
   `.cm-tooltip-autocomplete .cm-completionLabel{white-space:nowrap}`,
   `.cm-completionMatchedText{text-decoration:none;font-weight:700}`,
   `@media (prefers-reduced-motion:reduce){.keyboard-beat{animation:none}}`,
