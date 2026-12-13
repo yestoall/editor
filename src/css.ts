@@ -123,6 +123,9 @@ export const EDITOR_CSS = [
   `@media (prefers-reduced-motion:reduce){.cm-blockCursorLayer{animation:none !important}}`,
   `.cm-blockCursor{position:absolute;min-width:1ch;background:var(--accent);color:var(--bg);border-radius:2px;white-space:pre;transition:left 90ms cubic-bezier(.2,.8,.3,1),top 90ms cubic-bezier(.2,.8,.3,1),width 90ms cubic-bezier(.2,.8,.3,1),height 90ms}`,
   `.idea-editor.is-typing .cm-blockCursor{transition:left 40ms linear,top 40ms linear,width 40ms linear}`,
+  // lo dictado a medias (dictation): a media luz hasta que el reconocedor lo
+  // da por bueno; con opacidad, porque el párrafo de fuera ya va en --dim
+  `.cm-line .cm-dictating{opacity:.5}`,
   // las imágenes de una idea (image-extension): a su ancho, con un tope de
   // alto para que una captura larga no se coma la idea; mientras llega, o si
   // no está, una nota apagada en su sitio
