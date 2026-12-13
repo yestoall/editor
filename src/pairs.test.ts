@@ -63,6 +63,16 @@ describe("al abrir", () => {
     expect(type("di [hola] ya", "(")).toBe("di ([hola]) ya")
     expect(type("di [hola] ya", "«")).toBe("di «[hola]» ya")
   })
+  test("con texto seleccionado, el ¿ o el ? lo hacen pregunta, y el ¡ o el !, exclamación", () => {
+    expect(type("ideas, [funciona]", "¿")).toBe("ideas, ¿[funciona]?")
+    expect(type("ideas, [funciona]", "?")).toBe("ideas, ¿[funciona]?")
+    expect(type("[qué bien]", "¡")).toBe("¡[qué bien]!")
+    expect(type("[qué bien]", "!")).toBe("¡[qué bien]!")
+  })
+  test("sin selección, el ¿ y el ? siguen la tecla de serie", () => {
+    expect(type("hola |", "¿")).toBeNull()
+    expect(type("hola|", "?")).toBeNull()
+  })
   test("lo demás sigue la tecla de serie", () => {
     expect(type("a|", "x")).toBeNull()
   })

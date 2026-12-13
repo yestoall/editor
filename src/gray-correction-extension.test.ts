@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test"
 
 import type { Lexicon } from "./gray-correction"
 import { acceptGrayCorrection, grayCorrection, leftWordIn } from "./gray-correction-extension"
+import { insertPair } from "./pairs"
 
 // navegacion → navegación; queiro → quiero; todo lo demás existe
 const lexicon: Lexicon = {
@@ -160,6 +161,12 @@ describe("el «¿» o el «¡» delante de una pregunta ya escrita", () => {
     let state = create("Por que no?")
     state = state.update({ changes: { from: 0, insert: "¿" }, userEvent: "input.autocorrect" }).state
     expect(state.doc.toString()).toBe("¿Por qué no?")
+  })
+  test("también al hacer pregunta lo seleccionado", () => {
+    let state = create("Vale, como lo hacemos")
+    state = state.update({ selection: EditorSelection.range(6, 21) }).state
+    state = state.update(insertPair(state, "¿")!).state
+    expect(state.doc.toString()).toBe("Vale, ¿cómo lo hacemos?")
   })
   test("si la de detrás no es de pregunta, nada", () => {
     let state = create("Hay manera?")

@@ -4,7 +4,8 @@
 // Al escribir el de cerrar con ese mismo justo delante, el cursor lo salta en
 // vez de repetirlo. Borrar entre un par vacío quita los dos. Delante de una
 // letra solo abre, y las comillas rectas detrás de una letra no se cierran
-// («don't», o la que cierra a mano). Incluye las tipográficas («», “”, ‘’),
+// («don't», o la que cierra a mano). Con texto seleccionado, el «¿» o el «?»
+// lo hacen pregunta, y el «¡» o el «!», exclamación. Incluye las tipográficas («», “”, ‘’),
 // que pone el teclado del iPhone. Una extensión propia y no la de CodeMirror
 // (closeBrackets): esa viene con todo el autocompletado, 90 KB más en el webview.
 // Sobre EditorState, como lists: devuelven la transacción o null (sigue la
@@ -25,6 +26,14 @@ const PAIRS: Record<string, string> = {
   "{": "}",
   "<": ">",
 }
+// las que solo envuelven lo seleccionado: sin selección, el «?» ya pone su «¿»
+// (typography) y abrir el «¿» no cierra nada
+const WRAPS: Record<string, [string, string]> = {
+  "¿": ["¿", "?"],
+  "?": ["¿", "?"],
+  "¡": ["¡", "!"],
+  "!": ["¡", "!"],
+}
 const CLOSERS = new Set(Object.values(PAIRS))
 // las que abren y cierran con el mismo signo: detrás de una letra, cierran
 const STRAIGHT = new Set(['"', "'", "`"])
@@ -36,11 +45,12 @@ export function insertPair(state: EditorState, char: string): TransactionSpec | 
   const { from, to } = state.selection.main
   const close = PAIRS[char]
   if (from !== to) {
-    if (!close) return null
+    const [open, end] = WRAPS[char] ?? (close ? [char, close] : [])
+    if (!open || !end) return null
     return {
       changes: [
-        { from, insert: char },
-        { from: to, insert: close },
+        { from, insert: open },
+        { from: to, insert: end },
       ],
       selection: EditorSelection.range(from + 1, to + 1),
       userEvent: "input.type",
