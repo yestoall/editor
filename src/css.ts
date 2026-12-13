@@ -123,6 +123,15 @@ export const EDITOR_CSS = [
   `@media (prefers-reduced-motion:reduce){.cm-blockCursorLayer{animation:none !important}}`,
   `.cm-blockCursor{position:absolute;min-width:1ch;background:var(--accent);color:var(--bg);border-radius:2px;white-space:pre;transition:left 90ms cubic-bezier(.2,.8,.3,1),top 90ms cubic-bezier(.2,.8,.3,1),width 90ms cubic-bezier(.2,.8,.3,1),height 90ms}`,
   `.idea-editor.is-typing .cm-blockCursor{transition:left 40ms linear,top 40ms linear,width 40ms linear}`,
+  // el micro escucha (listening): el cursor deja de parpadear, lleva un micro
+  // en vez de la letra y un halo redondo, intenso pegado a él y apagándose
+  // hacia fuera, que crece con la voz (--dictation-level, de 0 a 1; en
+  // silencio queda un 10 %). El micro va encima, centrado, sin mover el cursor
+  `.idea-editor.is-listening .cm-editor.cm-focused .cm-blockCursorLayer{animation:none}`,
+  `.idea-editor.is-listening .cm-blockCursor{color:transparent;--halo:calc(.1 + var(--dictation-level,0) * .9)}`,
+  `.idea-editor.is-listening .cm-blockCursor::before{content:"";position:absolute;inset:calc(var(--halo) * -18px) calc(var(--halo) * -22px);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 60%,transparent),color-mix(in srgb,var(--accent) 22%,transparent) 45%,color-mix(in srgb,var(--accent) 6%,transparent) 78%,transparent);pointer-events:none;transition:inset 80ms linear}`,
+  `.idea-editor.is-listening .cm-blockCursor::after{content:"";position:absolute;inset:0;margin:auto;width:.42em;height:.68em;background:var(--onAccent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 20'%3E%3Crect x='3.5' y='1.5' width='5' height='10' rx='2.5'/%3E%3Cpath d='M1.5 9.5a4.5 4.5 0 0 0 9 0M6 14.5V18' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 20'%3E%3Crect x='3.5' y='1.5' width='5' height='10' rx='2.5'/%3E%3Cpath d='M1.5 9.5a4.5 4.5 0 0 0 9 0M6 14.5V18' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}`,
+  `@media (prefers-reduced-motion:reduce){.idea-editor.is-listening .cm-blockCursor::before{transition:none}}`,
   // lo dictado a medias (dictation): a media luz hasta que el reconocedor lo
   // da por bueno; con opacidad, porque el párrafo de fuera ya va en --dim
   `.cm-line .cm-dictating{opacity:.5}`,

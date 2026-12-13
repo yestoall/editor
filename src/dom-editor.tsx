@@ -119,10 +119,17 @@ type Props = {
   // una skill pedida desde fuera (la chuleta de la barra de abajo): cada id
   // nuevo la escribe en el cursor, como la fila de «/» del iPhone
   insertRequest?: { id: number; skill: string }
-  // lo que se dicta (dictation): cada id nuevo escribe un resultado en el
-  // cursor, a medias (en gris, lo sustituye el siguiente) o definitivo; con
-  // end, el dictado ha parado y lo que quedaba a medias se queda
-  dictation?: { id: number; text: string; final: boolean; end?: boolean }
+  // lo que se dicta (dictation): los últimos resultados, con ids que crecen;
+  // cada uno nuevo se escribe en el cursor, a medias (a media luz, lo
+  // sustituye el siguiente) o definitivo; con end, el dictado ha parado y lo
+  // que quedaba a medias se queda. Una lista y no uno solo: dos que llegan a
+  // la vez se pintan juntos, y con uno solo se perdía el primero (el que
+  // fijaba la frase, y el vacío de detrás la borraba)
+  dictation?: { id: number; text: string; final: boolean; end?: boolean }[]
+  // el micro escucha: el cursor lleva un micro dentro y un halo que crece con
+  // la voz. El volumen no pasa por aquí (llega unas 25 veces por segundo): es
+  // la variable de CSS --dictation-level, de 0 a 1, que pone quien dicta
+  listening?: boolean
   // lo seleccionado, si puede ser un término del vocabulario (vocabulary);
   // si no, "". Solo cuando cambia: la barra de abajo saca su botón (web y Mac)
   onSelectedTermChange?: (term: string) => Promise<void>
@@ -210,6 +217,7 @@ export default function DomEditor({
   blurRequest,
   insertRequest,
   dictation,
+  listening = false,
   onSelectedTermChange,
   onReady,
   searchable = false,
@@ -593,16 +601,24 @@ export default function DomEditor({
   }, [insertRequest?.id])
 
   //- lo que se dicta (el prompt de ideas en el Mac) -
-  const dictationHandled = useRef(dictation?.id)
+  const lastDictation = dictation?.at(-1)?.id
+  const dictationHandled = useRef(lastDictation ?? 0)
   useEffect(() => {
     const editor = view.current
-    if (!dictation || dictation.id === dictationHandled.current || !editor) return
-    dictationHandled.current = dictation.id
-    const spec = dictation.end ? endDictation(editor.state) : dictate(editor.state, dictation.text, dictation.final)
-    if (spec) editor.dispatch(spec)
+    if (!dictation || !editor) return
+    for (const result of dictation) {
+      if (result.id <= dictationHandled.current) continue
+      dictationHandled.current = result.id
+      const spec = result.end ? endDictation(editor.state) : dictate(editor.state, result.text, result.final)
+      if (spec) editor.dispatch(spec)
+    }
     // solo cuando llega un resultado nuevo
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dictation?.id])
+  }, [lastDictation])
+
+  useEffect(() => {
+    host.current?.classList.toggle("is-listening", listening)
+  }, [listening])
 
   //- la escritura centrada, que se enciende y apaga desde la cabecera -
   // al encenderla, el cursor va ya al centro
