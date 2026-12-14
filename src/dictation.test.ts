@@ -43,6 +43,17 @@ describe("dictar", () => {
     expect(show(say(start("mira |"), "esto", true))).toBe("mira esto|")
   })
 
+  test("el espacio con el que llega una frase no se queda al principio de un párrafo", () => {
+    let state = say(start("Primero.\n\n|"), " Segundo")
+    state = say(state, " Segundo párrafo.", true)
+    expect(show(state)).toBe("Primero.\n\nSegundo párrafo.|")
+    expect(show(say(start("|"), " Hola", true))).toBe("Hola|")
+  })
+
+  test("tras una palabra, el espacio con el que llega sí la separa", () => {
+    expect(show(say(start("Hola|"), " qué tal", true))).toBe("Hola qué tal|")
+  })
+
   test("un signo se pega a lo de antes", () => {
     expect(show(say(start("vale|"), ", ya está", true))).toBe("vale, ya está|")
   })

@@ -73,14 +73,20 @@ export const dictatedRanges = (state: EditorState): Range[] => {
 // signo que se pega a lo de antes
 const NEEDS_SPACE_AFTER = /\S$/
 const STICKS_TO_BEFORE = /^[\s,.;:!?)\]»”]/
+// El reconocedor manda la frase de después de una pausa con un espacio
+// delante, que la separa de la anterior. Al principio, tras un espacio o tras
+// un salto, sobra: dejaba los párrafos dictados con un blanco delante (Nacho,
+// 2026-12-14)
+const AFTER_BLANK = /(^|\s)$/
 
 // Escribir un resultado: el volátil sustituye al tramo a medias (o a la
 // selección, si es el primero), y el definitivo además lo cierra. El cursor,
 // detrás. Sin texto, solo quita el tramo
-export const dictate = (state: EditorState, text: string, final: boolean): TransactionSpec => {
+export const dictate = (state: EditorState, said: string, final: boolean): TransactionSpec => {
   const pending = state.field(pendingField, false) ?? null
   const range = pending ?? state.selection.main
   const before = state.doc.sliceString(Math.max(0, range.from - 1), range.from)
+  const text = AFTER_BLANK.test(before) ? said.replace(/^[ \t]+/, "") : said
   const spaced = !pending && text && NEEDS_SPACE_AFTER.test(before) && !STICKS_TO_BEFORE.test(text)
   const insert = spaced ? ` ${text}` : text
   const end = range.from + insert.length
