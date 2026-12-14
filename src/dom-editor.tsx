@@ -30,6 +30,7 @@ import {
   dictation as dictationExtension,
   dropFinishedSpec,
   endDictation,
+  listeningSpec,
   nextFinished,
 } from "./dictation"
 import { removedMarks, showRemovedEffect } from "./removed-words"
@@ -672,6 +673,8 @@ export default function DomEditor({
 
   useEffect(() => {
     host.current?.classList.toggle("is-listening", listening)
+    // el ↩ que cierra el párrafo (dictation) solo vale con el micro abierto
+    view.current?.dispatch(listeningSpec(listening))
   }, [listening])
 
   // Repasar lo dictado (modo dictation: corregir y quitar muletillas,

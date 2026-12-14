@@ -58,7 +58,13 @@ const fixesField = StateField.define<Value>({
         to: tr.changes.mapPos(current.to, 1),
       }
     }
-    for (const effect of tr.effects) if (effect.is(rememberDictated)) next = [...next, effect.value].slice(-MAX_RECENT)
+    // un volátil sustituye al de antes de su frase (se solapan): así se puede
+    // corregir lo dictado aún en gris, sin llenar la lista de repetidos
+    for (const effect of tr.effects)
+      if (effect.is(rememberDictated)) {
+        const added = effect.value
+        next = [...next.filter((range) => range.to <= added.from || range.from >= added.to), added].slice(-MAX_RECENT)
+      }
 
     let learned: string | null = null
     const head = tr.state.selection.main.head

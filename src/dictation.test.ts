@@ -5,14 +5,27 @@
 import { EditorSelection, EditorState } from "@codemirror/state"
 import { describe, expect, test } from "bun:test"
 
-import { cleanedSpec, dictate, dictatedRanges, dictation, endDictation, nextFinished } from "./dictation"
+import type { EditorView } from "@codemirror/view"
+
+import {
+  cleanedSpec,
+  closeParagraph,
+  dictate,
+  dictatedRanges,
+  dictation,
+  dropWords,
+  endDictation,
+  listeningSpec,
+  nextFinished,
+} from "./dictation"
+import { learnedWord, wordFixes } from "./word-fixes"
 
 // el texto con el cursor en «|»
 const start = (marked: string) =>
   EditorState.create({
     doc: marked.replace("|", ""),
     selection: EditorSelection.cursor(marked.indexOf("|")),
-    extensions: dictation(),
+    extensions: [dictation(), wordFixes()],
   })
 
 const show = (state: EditorState) => {
@@ -167,5 +180,114 @@ describe("limpiar mientras se habla", () => {
     let state = say(start("|"), "una frase.", true)
     state = state.update(endDictation(state)!).state
     expect(nextFinished(state)).toBeUndefined()
+  })
+})
+
+// lo que hace el usuario a mano: teclear en el cursor, o ↩
+const type = (state: EditorState, text: string) => {
+  const head = state.selection.main.head
+  return state.update({
+    changes: { from: head, insert: text },
+    selection: { anchor: head + text.length },
+    userEvent: text === "\n" ? "input" : "input.type",
+  }).state
+}
+
+describe("hablar y teclear a la vez", () => {
+  test("dropWords quita las primeras palabras y deja el resto", () => {
+    expect(dropWords("hola qué tal estás", 2)).toBe("tal estás")
+    expect(dropWords(" hola qué", 5)).toBe("")
+    expect(dropWords("hola", 0)).toBe("hola")
+  })
+
+  test("↩ con una frase a medias: lo dicho se queda arriba y el resto va al párrafo nuevo", () => {
+    let state = say(start("|"), "Hablo de una cosa")
+    state = type(state, "\n")
+    state = say(state, "Hablo de una cosa y ahora de otra")
+    expect(show(state)).toBe("Hablo de una cosa\nY ahora de otra|")
+    state = say(state, "Hablo de una cosa y ahora de otra.", true)
+    expect(show(state)).toBe("Hablo de una cosa\nY ahora de otra.|")
+    // la frase siguiente ya va entera, detrás
+    state = say(state, "Siguiente.", true)
+    expect(show(state)).toBe("Hablo de una cosa\nY ahora de otra. Siguiente.|")
+  })
+
+  test("corregir dentro de la frase en gris: la corrección se queda, el resto va detrás y el cursor no se mueve", () => {
+    let state = say(start("|"), "uso cubernetes en")
+    // el cursor tras «cubernetes», se borra y se escribe «Kubernetes»
+    const at = "uso ".length
+    state = state.update({
+      changes: { from: at, to: at + "cubernetes".length, insert: "Kubernetes" },
+      selection: { anchor: at + "Kubernetes".length },
+      userEvent: "input.type",
+    }).state
+    state = say(state, "uso cubernetes en producción")
+    expect(show(state)).toBe("uso Kubernetes| en producción")
+    state = say(state, "Uso cubernetes en producción.", true)
+    expect(show(state)).toBe("uso Kubernetes| en producción.")
+  })
+
+  test("corregir una palabra aún en gris también se aprende", () => {
+    let state = say(start("|"), "uso cubernetes")
+    const at = "uso ".length
+    state = state.update({
+      changes: { from: at, to: at + 1, insert: "K" },
+      selection: { anchor: at + 1 },
+      userEvent: "input.type",
+    }).state
+    // el cursor sale de la palabra: aprendida
+    state = state.update({ selection: { anchor: 0 }, userEvent: "select" }).state
+    expect(learnedWord(state)).toBe("Kubernetes")
+  })
+
+  test("teclear al final de la frase a medias: el resto sigue detrás de lo tecleado", () => {
+    let state = say(start("|"), "primero esto")
+    state = type(state, ",")
+    state = say(state, "primero esto y luego aquello", true)
+    expect(show(state)).toBe("primero esto, y luego aquello|")
+  })
+
+  test("sin teclear nada, la frase se sustituye como siempre", () => {
+    let state = say(start("|"), "uno")
+    state = say(state, "uno dos", true)
+    expect(show(state)).toBe("uno dos|")
+  })
+
+  test("parar con una frase cortada cierra el corte", () => {
+    let state = say(start("|"), "algo a medias")
+    state = type(state, "\n")
+    const end = endDictation(state)
+    expect(end).not.toBeNull()
+    if (end) state = state.update(end).state
+    state = say(state, "nuevo", true)
+    expect(show(state)).toBe("algo a medias\nNuevo|")
+  })
+})
+
+describe("↩ con el micro abierto", () => {
+  // una vista de mentira: el estado y lo que se despacha
+  const press = (state: EditorState) => {
+    let now = state
+    const view = { get state() { return now }, dispatch: (spec: Parameters<EditorState["update"]>[0]) => (now = now.update(spec).state) }
+    const handled = closeParagraph(view as unknown as EditorView)
+    return { handled, state: now }
+  }
+  const listening = (marked: string) => start(marked).update(listeningSpec(true)).state
+
+  test("al final de una línea que acaba en letra, le pone su punto", () => {
+    const { handled, state } = press(listening("Hablo de esto|"))
+    expect(handled).toBe(false)
+    expect(show(state)).toBe("Hablo de esto.|")
+  })
+
+  test("si ya acaba en signo, en medio de la línea o sin micro, no hace nada", () => {
+    expect(show(press(listening("Ya acaba.|")).state)).toBe("Ya acaba.|")
+    expect(show(press(listening("en| medio")).state)).toBe("en| medio")
+    expect(show(press(start("sin micro|")).state)).toBe("sin micro|")
+  })
+
+  test("tras un salto, lo dictado empieza en mayúscula", () => {
+    expect(show(say(start("Uno.\n|"), "y otro", true))).toBe("Uno.\nY otro|")
+    expect(show(say(start("Uno.\n\n|"), "¿y esto?", true))).toBe("Uno.\n\n¿Y esto?|")
   })
 })
