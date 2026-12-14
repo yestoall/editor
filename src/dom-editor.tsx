@@ -23,7 +23,17 @@ import {
   tagHighlight,
   urlLinks,
 } from "./extensions"
-import { dictate, dictatedRanges, dictation as dictationExtension, endDictation } from "./dictation"
+import {
+  cleanedSpec,
+  dictate,
+  dictatedRanges,
+  dictation as dictationExtension,
+  dropFinishedSpec,
+  endDictation,
+  nextFinished,
+} from "./dictation"
+import { removedMarks, showRemovedEffect } from "./removed-words"
+import { learnedWord, wordFixes } from "./word-fixes"
 import { formatHighlight, formatKeys } from "./format-extension"
 import { type EditorImages, ideaImages, insertImage } from "./image-extension"
 import {
@@ -143,6 +153,9 @@ type Props = {
   // lo seleccionado, si puede ser un término del vocabulario (vocabulary);
   // si no, "". Solo cuando cambia: la barra de abajo saca su botón (web y Mac)
   onSelectedTermChange?: (term: string) => Promise<void>
+  // una palabra dictada que has corregido a mano, al salir de ella
+  // (word-fixes): la app propone añadirla al vocabulario
+  onDictatedWordFixed?: (word: string) => Promise<void>
   onReady: () => Promise<void> // CodeMirror ya ha pintado el texto: fuera el spinner
   searchable?: boolean // buscar y reemplazar con ⌘F (search): en la web y el Mac
   // lo que tapa abajo (la barra de la letra y el ✓): al escribir, el cursor no
@@ -234,6 +247,7 @@ export default function DomEditor({
   editWithInstruction,
   onInstructionResult,
   onSelectedTermChange,
+  onDictatedWordFixed,
   onReady,
   searchable = false,
   scrollBottom = 0,
@@ -264,6 +278,7 @@ export default function DomEditor({
     keyboardTags,
     openUrl,
     onSelectedTermChange,
+    onDictatedWordFixed,
     scrollBottom,
     grayCorrection,
     loadImage,
@@ -286,6 +301,7 @@ export default function DomEditor({
     keyboardTags,
     openUrl,
     onSelectedTermChange,
+    onDictatedWordFixed,
     scrollBottom,
     grayCorrection,
     loadImage,
@@ -465,6 +481,8 @@ export default function DomEditor({
           highlightTags ? tagHighlight : [],
           highlightFormat ? [formatHighlight, formatKeys] : [], // y ⌘B, ⌘I, ⌘K y pegar una URL
           dictationExtension(),
+          removedMarks(),
+          wordFixes(),
           // al montar, como las URLs: lo que sepa hacer el anfitrión, leyendo
           // siempre sus últimas funciones
           images
@@ -516,6 +534,12 @@ export default function DomEditor({
               // solo si cambia lo que se enseña: cada render cuesta en el webview
               setTagSuggestions((current) => (sameSuggestions(current, next) ? current : next))
             }
+            const onFixed = latestProps.current.onDictatedWordFixed
+            if (onFixed)
+              for (const tr of update.transactions) {
+                const word = learnedWord(tr.state)
+                if (word) void onFixed(word)
+              }
             const onTerm = latestProps.current.onSelectedTermChange
             if (onTerm && (update.selectionSet || update.docChanged)) {
               // una selección larga no es un término: ni se lee entera
@@ -634,6 +658,7 @@ export default function DomEditor({
       dictationHandled.current = result.id
       if (!result.end) {
         editor.dispatch(dictate(editor.state, result.text, result.final))
+        if (result.final) cleanWhileSpeaking(editor)
         continue
       }
       const dictated = dictatedRanges(editor.state)
@@ -658,13 +683,38 @@ export default function DomEditor({
     if (!correctDictation || !rewrite || !ranges.length) return
     void onDictationCorrecting?.(true)
     try {
+      // lo que se estaba limpiando mientras hablabas, antes: si no, el texto
+      // cambiaría a medias de este repaso
+      await cleaning.current
       for (const range of [...ranges].reverse()) {
+        const before = editor.state.sliceDoc(range.from, range.to)
         const result = await runRewrite(editor, "dictation", rewrite, range)
         if (result && !result.ok) break
+        if (result && result.text !== before && view.current === editor)
+          editor.dispatch({ effects: showRemovedEffect(range.from, before, result.text) })
       }
     } finally {
       void onDictationCorrecting?.(false)
     }
+  }
+
+  // Limpiar mientras hablas (Nacho, 2026-12-14): cada frase que el
+  // reconocedor da por buena, en cuanto llega, de una en una y por orden; lo
+  // que cambia entra sin mover el cursor (dictation › cleanedSpec). Un fallo
+  // la deja como estaba, sin aviso, como al parar
+  const cleaning = useRef<Promise<void>>(Promise.resolve())
+  const cleanWhileSpeaking = (editor: EditorView) => {
+    cleaning.current = cleaning.current.then(async () => {
+      for (let finished = nextFinished(editor.state); finished; finished = nextFinished(editor.state)) {
+        const { correctDictation, rewrite } = latestProps.current
+        const sent = editor.state.sliceDoc(finished.from, finished.to)
+        const result = correctDictation && rewrite ? await rewrite(sent, "dictation").catch(() => null) : null
+        if (view.current !== editor) return
+        editor.dispatch(
+          result?.ok ? cleanedSpec(editor.state, finished, sent, result.text) : dropFinishedSpec(finished.id),
+        )
+      }
+    })
   }
 
   //- una instrucción dicha (editar con la voz) -

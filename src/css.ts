@@ -141,6 +141,11 @@ export const EDITOR_CSS = [
   // lo dictado a medias (dictation): a media luz hasta que el reconocedor lo
   // da por bueno; con opacidad, porque el párrafo de fuera ya va en --dim
   `.cm-line .cm-dictating{opacity:.5}`,
+  // lo que quita la limpieza de lo dictado (removed-words): tachado en gris
+  // donde estaba, y se va con un fundido al final de sus 2,6 s
+  `.cm-removed{color:var(--dim);opacity:.7;text-decoration:line-through;animation:cm-removed 2.6s ease-in forwards}`,
+  `@keyframes cm-removed{0%,75%{opacity:.7}100%{opacity:0}}`,
+  `@media (prefers-reduced-motion:reduce){.cm-removed{animation:none}}`,
   // las imágenes de una idea (image-extension): a su ancho, con un tope de
   // alto para que una captura larga no se coma la idea; mientras llega, o si
   // no está, una nota apagada en su sitio
