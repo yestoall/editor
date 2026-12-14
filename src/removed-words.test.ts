@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test"
 
-import { removedWords } from "./removed-words"
+import { onlyCleans, removedWords } from "./removed-words"
 
 describe("removedWords", () => {
   test("las muletillas quitadas, delante de la palabra que sigue", () => {
@@ -29,5 +29,22 @@ describe("removedWords", () => {
 
   test("sin nada quitado, nada", () => {
     expect(removedWords("todo igual", "todo igual")).toEqual([])
+  })
+})
+
+describe("onlyCleans", () => {
+  test("quitar muletillas, repeticiones o una frase vuelta a empezar vale", () => {
+    expect(onlyCleans("Eh, quiero quiero que salga.", "Quiero que salga.")).toBe(true)
+    expect(onlyCleans("Bueno, o sea, mira esto.", "Mira esto.")).toBe(true)
+    expect(onlyCleans("quiero que el, quiero que la ventana se pliegue", "quiero que la ventana se pliegue")).toBe(true)
+  })
+
+  test("cambiar una palabra mal oída por otra también vale", () => {
+    expect(onlyCleans("uso cubernetes en producción", "Uso Kubernetes en producción.")).toBe(true)
+  })
+
+  test("quitar palabras que dicen algo, no", () => {
+    expect(onlyCleans("Estoy probando un audio para editar la idea.", "Un audio para editar la idea.")).toBe(false)
+    expect(onlyCleans("Mañana lo miramos con calma.", "Lo miramos.")).toBe(false)
   })
 })

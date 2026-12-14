@@ -33,7 +33,7 @@ import {
   listeningSpec,
   nextFinished,
 } from "./dictation"
-import { removedMarks, showRemovedEffect } from "./removed-words"
+import { onlyCleans, removedMarks, showRemovedEffect } from "./removed-words"
 import { learnedWord, wordFixes } from "./word-fixes"
 import { formatHighlight, formatKeys } from "./format-extension"
 import { type EditorImages, ideaImages, insertImage } from "./image-extension"
@@ -691,7 +691,10 @@ export default function DomEditor({
       await cleaning.current
       for (const range of [...ranges].reverse()) {
         const before = editor.state.sliceDoc(range.from, range.to)
-        const result = await runRewrite(editor, "dictation", rewrite, range)
+        // lo que quite de más (onlyCleans) se queda como estaba
+        const careful: typeof rewrite = (text, mode) =>
+          rewrite(text, mode).then((done) => (done.ok && !onlyCleans(text, done.text) ? { ok: true, text } : done))
+        const result = await runRewrite(editor, "dictation", careful, range)
         if (result && !result.ok) break
         if (result && result.text !== before && view.current === editor)
           editor.dispatch({ effects: showRemovedEffect(range.from, before, result.text) })

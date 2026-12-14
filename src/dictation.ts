@@ -33,7 +33,7 @@ import {
 } from "@codemirror/state"
 import { Decoration, EditorView, keymap } from "@codemirror/view"
 
-import { showRemovedEffect } from "./removed-words"
+import { onlyCleans, showRemovedEffect } from "./removed-words"
 import { rememberDictated } from "./word-fixes"
 
 type Range = { from: number; to: number }
@@ -184,7 +184,9 @@ export const dropFinishedSpec = (id: number): TransactionSpec => ({ effects: dro
 // ser dictada, y al parar no se vuelve a limpiar
 export const cleanedSpec = (state: EditorState, range: Finished, sent: string, cleaned: string): TransactionSpec => {
   const now = finishedRange(state, range.id)
-  if (!now || state.sliceDoc(now.from, now.to) !== sent || cleaned === sent) return dropFinishedSpec(range.id)
+  // lo que quite de más (onlyCleans), mejor sin limpiar
+  if (!now || state.sliceDoc(now.from, now.to) !== sent || cleaned === sent || !onlyCleans(sent, cleaned))
+    return dropFinishedSpec(range.id)
   return {
     changes: { from: now.from, to: now.to, insert: cleaned },
     effects: [
@@ -227,6 +229,10 @@ const BLANK_AFTER_BREAK = /\n[ \t]+/g
 // reconocedor sigue la frase de antes en minúscula (al principio del texto
 // empieza frase, y ya la pone él)
 const LINE_START = /\n$/
+// y sin el signo con el que a veces llega una frase (el punto de la anterior,
+// que el reconocedor decide al oír la siguiente): tras un ↩ dejaba el
+// párrafo empezando por «. » (Nacho, 2026-12-14)
+const LEADING_MARKS = /^[\s.,;:]+/
 const capitalized = (text: string) => text.replace(/^(\P{L}*)(\p{Ll})/u, (_, lead, letter) => lead + letter.toUpperCase())
 
 // Escribir un resultado: el volátil sustituye al tramo a medias (o a la
@@ -242,7 +248,7 @@ export const dictate = (state: EditorState, said: string, final: boolean): Trans
   const before = state.doc.sliceString(Math.max(0, range.from - 1), range.from)
   const unbroken = dropWords(said, cut?.words ?? 0).replace(BLANK_AFTER_BREAK, "\n")
   const trimmed = AFTER_BLANK.test(before) ? unbroken.replace(/^[ \t]+/, "") : unbroken
-  const text = LINE_START.test(before) ? capitalized(trimmed) : trimmed
+  const text = LINE_START.test(before) ? capitalized(trimmed.replace(LEADING_MARKS, "")) : trimmed
   const spaced = !pending && text && NEEDS_SPACE_AFTER.test(before) && !STICKS_TO_BEFORE.test(text)
   const insert = spaced ? ` ${text}` : text
   const end = range.from + insert.length

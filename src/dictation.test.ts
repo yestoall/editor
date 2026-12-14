@@ -149,6 +149,16 @@ describe("lo dictado, para corregirlo al parar", () => {
 })
 
 describe("limpiar mientras se habla", () => {
+  test("una limpieza que quita palabras que dicen algo no entra", () => {
+    const state = say(start("|"), "Estoy probando un audio.", true)
+    const finished = nextFinished(state)
+    expect(finished).toBeDefined()
+    if (!finished) return
+    const next = state.update(cleanedSpec(state, finished, "Estoy probando un audio.", "Un audio.")).state
+    expect(next.doc.toString()).toBe("Estoy probando un audio.")
+    expect(nextFinished(next)).toBeUndefined()
+  })
+
   test("una frase terminada espera su limpieza; una a medias, no", () => {
     let state = say(start("|"), "eh quiero")
     expect(nextFinished(state)).toBeUndefined()
@@ -284,6 +294,11 @@ describe("↩ con el micro abierto", () => {
     expect(show(press(listening("Ya acaba.|")).state)).toBe("Ya acaba.|")
     expect(show(press(listening("en| medio")).state)).toBe("en| medio")
     expect(show(press(start("sin micro|")).state)).toBe("sin micro|")
+  })
+
+  test("tras un salto, el punto con el que llega una frase se cae", () => {
+    expect(show(say(start("Uno.\n\n|"), ". por lo demás bien", true))).toBe("Uno.\n\nPor lo demás bien|")
+    expect(show(say(start("Fin|"), ". Y sigo", true))).toBe("Fin. Y sigo|")
   })
 
   test("tras un salto, lo dictado empieza en mayúscula", () => {

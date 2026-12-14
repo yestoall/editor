@@ -136,3 +136,48 @@ const removedTimer = ViewPlugin.fromClass(
 )
 
 export const removedMarks = (): Extension => [removedField, removedTimer]
+
+// Lo que la limpieza puede quitar sin más: muletillas y titubeos, y las
+// palabras de enlace que quedan sueltas de una frase vuelta a empezar
+// («quiero que el, quiero que la ventana»)
+const FILLERS = new Set(
+  [
+    "eh ehh em emm mm mmm hm ah este esto o sea pues bueno vale no ya y vamos digamos tipo plan en nada a ver",
+    "el la los las lo un una unos unas de del al que se me te le les mi tu su por con para sin si e u ni",
+  ]
+    .join(" ")
+    .split(" "),
+)
+
+// Si una limpieza de lo dictado solo quita lo que debe (Nacho, 2026-12-14:
+// de «Estoy probando un audio…» se quedó «Un audio…»). Un tramo quitado sin
+// nada en su lugar tiene que ser de muletillas o repetir palabras que siguen
+// en el texto (lo repetido, una frase empezada y vuelta a empezar). Cambiar
+// una palabra por otra (una mal oída) sí vale: no es quitar
+export function onlyCleans(before: string, after: string): boolean {
+  const a = tokens(before)
+  const b = tokens(after)
+  const kept = new Set(b.map((token) => token.key))
+  const longest = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1))
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      longest[i][j] = a[i].key === b[j].key ? longest[i + 1][j + 1] + 1 : Math.max(longest[i + 1][j], longest[i][j + 1])
+  let run: Token[] = []
+  let replaced = false
+  const fine = () => replaced || run.every((token) => FILLERS.has(token.key) || kept.has(token.key))
+  let i = 0
+  let j = 0
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i].key === b[j].key) {
+      if (!fine()) return false
+      run = []
+      replaced = false
+      i++
+      j++
+    } else if (j < b.length && (i >= a.length || longest[i][j + 1] >= longest[i + 1][j])) {
+      replaced = true
+      j++
+    } else run.push(a[i++])
+  }
+  return fine()
+}
