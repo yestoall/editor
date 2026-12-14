@@ -9,7 +9,9 @@
 import { isolateHistory } from "@codemirror/commands"
 import { Compartment, EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state"
 
-export type RewriteMode = "fix" | "clarify"
+// dictation: el repaso de lo dictado al parar el micro, que además de
+// corregir quita muletillas, titubeos y repeticiones; no tiene botón
+export type RewriteMode = "fix" | "clarify" | "dictation"
 export type Availability = "ready" | "notReady" | "unavailable"
 // format: el modelo devolvió una nota que perdía o movía su formato, y la app
 // no la aplica

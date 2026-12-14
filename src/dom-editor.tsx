@@ -130,7 +130,7 @@ type Props = {
   // la voz. El volumen no pasa por aquí (llega unas 25 veces por segundo): es
   // la variable de CSS --dictation-level, de 0 a 1, que pone quien dicta
   listening?: boolean
-  // al parar el dictado, Corregir (con rewrite) repasa solo lo dictado; con
+  // al parar el dictado, rewrite en modo dictation repasa solo lo dictado; con
   // onDictationCorrecting, cuándo empieza y acaba, para decirlo
   correctDictation?: boolean
   onDictationCorrecting?: (busy: boolean) => Promise<void>
@@ -649,7 +649,8 @@ export default function DomEditor({
     host.current?.classList.toggle("is-listening", listening)
   }, [listening])
 
-  // Corregir lo dictado, tramo a tramo y del último al primero: así los de
+  // Repasar lo dictado (modo dictation: corregir y quitar muletillas,
+  // titubeos y repeticiones), tramo a tramo y del último al primero: así los de
   // arriba no se mueven. Un fallo (sin modelo, o el texto cambiado entre
   // medias) lo deja como estaba, sin aviso: es un repaso, no una orden
   const correctDictated = async (editor: EditorView, ranges: { from: number; to: number }[]) => {
@@ -658,7 +659,7 @@ export default function DomEditor({
     void onDictationCorrecting?.(true)
     try {
       for (const range of [...ranges].reverse()) {
-        const result = await runRewrite(editor, "fix", rewrite, range)
+        const result = await runRewrite(editor, "dictation", rewrite, range)
         if (result && !result.ok) break
       }
     } finally {
